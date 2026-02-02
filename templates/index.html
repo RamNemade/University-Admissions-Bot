@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>College Admission Chatbot</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">🎓 College Admission Chatbot</div>
+
+    <div id="chatbox" class="chatbox">
+        <div class="message bot">
+            <img src="/static/bot.png" class="avatar">
+            <div class="bot-msg">
+                Hi! I’m your admission assistant. Ask me anything about admissions.
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input id="userInput" placeholder="Type your question..."
+               onkeydown="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+let botTypingEl = null;
+
+/*SMART SCROLL FUNCTION */
+function scrollChat(force = false) {
+    const chatbox = document.getElementById("chatbox");
+    const nearBottom =
+        chatbox.scrollHeight - chatbox.scrollTop - chatbox.clientHeight < 80;
+
+    if (force || nearBottom) {
+        chatbox.scrollTo({
+            top: chatbox.scrollHeight,
+            behavior: "smooth"
+        });
+    }
+}
+
+/* BOT TYPING */
+function showBotTyping() {
+    if (botTypingEl) return;
+
+    const chatbox = document.getElementById("chatbox");
+    botTypingEl = document.createElement("div");
+    botTypingEl.className = "message bot";
+    botTypingEl.innerHTML = `
+        <img src="/static/bot.png" class="avatar">
+        <div class="bot-msg">Typing...</div>
+    `;
+    chatbox.appendChild(botTypingEl);
+    scrollChat(true);
+}
+
+function removeBotTyping() {
+    if (botTypingEl) {
+        botTypingEl.remove();
+        botTypingEl = null;
+    }
+}
+
+/* ADD MESSAGE */
+function addMessage(text, sender) {
+    const chatbox = document.getElementById("chatbox");
+    const div = document.createElement("div");
+    div.className = "message " + sender;
+
+    if (sender === "user") {
+        div.innerHTML = `
+            <div class="user-msg"></div>
+            <img src="/static/user.png" class="avatar">
+        `;
+        div.querySelector(".user-msg").innerText = text;
+    } else {
+        div.innerHTML = `
+            <img src="/static/bot.png" class="avatar">
+            <div class="bot-msg"></div>
+        `;
+        div.querySelector(".bot-msg").innerText = text;
+    }
+
+    chatbox.appendChild(div);
+    scrollChat();
+}
+
+/* SEND MESSAGE */
+function sendMessage() {
+    const input = document.getElementById("userInput");
+    const message = input.value.trim();
+    if (!message) return;
+
+    addMessage(message, "user");
+    input.value = "";
+
+    showBotTyping();
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message})
+    })
+    .then(res => res.json())
+    .then(data => {
+        setTimeout(() => {
+            removeBotTyping();
+            addMessage(data.reply, "bot");
+        }, 500);
+    })
+    .catch(() => {
+        removeBotTyping();
+        addMessage("Something went wrong ", "bot");
+    });
+}
+</script>
+
+</body>
+</html>
